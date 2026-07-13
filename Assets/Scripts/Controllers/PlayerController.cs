@@ -1,16 +1,18 @@
+using System;
 using UnityEngine;
 
 public class PlayerController : MonoBehaviour
 {
-    public bool InputLocked { get; private set; }
+    public bool IsBusy { get; private set; }
 
-    public void LockInput()
+    public void PlayMove(Unit unit, Cell destination, Action onComplete)
     {
-        InputLocked = true;
-    }
+        IsBusy = true;
 
-    public void UnlockInput()
-    {
-        InputLocked = false;
+        unit.transform.position = destination.transform.position;
+
+        IsBusy = false;
+
+        onComplete?.Invoke();
     }
 }

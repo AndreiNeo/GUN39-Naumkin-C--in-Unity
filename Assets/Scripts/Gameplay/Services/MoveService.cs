@@ -11,19 +11,25 @@ public class MoveService
     }
 
     public List<MoveData> GetMoves(Unit unit)
-{
-    List<MoveData> result = new();
+    {
+        List<MoveData> result = new();
 
-    if (unit.Type == UnitType.Pawn)
-        AddPawnMoves(unit, result);
+        if (unit.Type == UnitType.Pawn)
+        {
+            AddPawnMoves(unit, result);
+        }
+        else
+        {
+            AddQueenMoves(unit, result);
+        }
 
-    bool hasCapture = result.Exists(move => move.IsCapture);
+        bool hasCapture = result.Exists(move => move.IsCapture);
 
-    if (hasCapture)
-        result.RemoveAll(move => !move.IsCapture);
+        if (hasCapture)
+            result.RemoveAll(move => !move.IsCapture);
 
-    return result;
-}
+        return result;
+    }
 
     private void AddPawnMoves(Unit unit, List<MoveData> result)
     {
@@ -37,6 +43,90 @@ public class MoveService
 
         TryAddCapture(unit, -1, -direction, result);
         TryAddCapture(unit, 1, -direction, result);
+    }
+    private void AddQueenMoves(Unit unit, List<MoveData> result)
+    {
+        TryAddQueenDirection(unit, 1, 1, result);
+        TryAddQueenDirection(unit, 1, -1, result);
+        TryAddQueenDirection(unit, -1, 1, result);
+        TryAddQueenDirection(unit, -1, -1, result);
+        TryAddQueenCapture(unit, 1, 1, result);
+        TryAddQueenCapture(unit, 1, -1, result);
+        TryAddQueenCapture(unit, -1, 1, result);
+        TryAddQueenCapture(unit, -1, -1, result);
+    }
+    private void TryAddQueenCapture(
+    Unit unit,
+    int dx,
+    int dy,
+    List<MoveData> result)
+    {
+        int x = unit.CurrentCell.X + dx;
+        int y = unit.CurrentCell.Y + dy;
+
+        while (true)
+        {
+            Cell cell = battlefield.GetCell(x, y);
+
+            if (cell == null)
+                return;
+
+            if (cell.CurrentUnit == null)
+            {
+                x += dx;
+                y += dy;
+                continue;
+            }
+
+            if (cell.CurrentUnit.Team == unit.Team)
+                return;
+
+            Cell landing = battlefield.GetCell(
+                x + dx,
+                y + dy);
+
+            if (landing == null)
+                return;
+
+            if (landing.CurrentUnit != null)
+                return;
+
+            result.Add(new MoveData
+            {
+                Destination = landing,
+                CapturedUnit = cell.CurrentUnit
+            });
+
+            return;
+        }
+    }
+    private void TryAddQueenDirection(
+    Unit unit,
+    int dx,
+    int dy,
+    List<MoveData> result)
+    {
+        int x = unit.CurrentCell.X + dx;
+        int y = unit.CurrentCell.Y + dy;
+
+        while (true)
+        {
+            Cell cell = battlefield.GetCell(x, y);
+
+            if (cell == null)
+                break;
+
+            if (cell.CurrentUnit != null)
+                break;
+
+            result.Add(new MoveData
+            {
+                Destination = cell
+            });
+
+            x += dx;
+            y += dy;
+        }
     }
 
     private void TryAddMove(Unit unit, int dx, int dy, List<MoveData> result)
@@ -89,24 +179,24 @@ public class MoveService
         });
     }
     public bool HasCapture(Unit unit)
-{
-    List<MoveData> moves = GetMoves(unit);
-
-    return moves.Exists(move => move.IsCapture);
-}
-public bool TeamHasCapture(PlayerTeam team)
-{
-    foreach (Unit unit in battlefield.GetAllUnits())
     {
-        if (unit.Team != team)
-            continue;
+        List<MoveData> moves = GetMoves(unit);
 
-        if (HasCapture(unit))
-            return true;
+        return moves.Exists(move => move.IsCapture);
     }
+    public bool TeamHasCapture(PlayerTeam team)
+    {
+        foreach (Unit unit in battlefield.GetAllUnits())
+        {
+            if (unit.Team != team)
+                continue;
 
-    return false;
-}
+            if (HasCapture(unit))
+                return true;
+        }
+
+        return false;
+    }
 
     public void Move(Unit unit, Cell destination)
     {
@@ -115,5 +205,19 @@ public bool TeamHasCapture(PlayerTeam team)
         unit.SetCell(destination);
         unit.transform.position =
             destination.transform.position + Vector3.up * 0.25f;
+        if (unit.Type == UnitType.Pawn)
+        {
+            if (unit.Team == PlayerTeam.White &&
+                destination.Y == 0)
+            {
+                unit.Promote();
+            }
+
+            if (unit.Team == PlayerTeam.Black &&
+                destination.Y == 7)
+            {
+                unit.Promote();
+            }
+        }
     }
 }

@@ -7,6 +7,7 @@ public class GameplayCommand : IGameplayCommand
     private Battlefield battlefield;
     private GameState gameState;
     private MoveService moveService;
+    private PlayerController playerController;
 
     private readonly List<Cell> highlightedCells = new();
 
@@ -14,19 +15,22 @@ public class GameplayCommand : IGameplayCommand
     public void Construct(
         Battlefield battlefield,
         GameState gameState,
-        MoveService moveService)
+        MoveService moveService, PlayerController playerController)
     {
         this.battlefield = battlefield;
         this.gameState = gameState;
         this.moveService = moveService;
+        this.playerController = playerController;
     }
 
     public void Interact(Cell cell)
     {
+        if (playerController.IsBusy)
+            return;
 
         if (cell.CurrentUnit == null)
         {
-            TryMove(cell);
+            TrySelectDestination(cell);
             return;
         }
 
@@ -138,5 +142,46 @@ public class GameplayCommand : IGameplayCommand
         gameState.NextTurn();
 
         Debug.Log($"Теперь ходит {gameState.CurrentPlayer}");
+    }
+    public void Cancel()
+    {
+        if (gameState.SelectedUnit == null)
+            return;
+
+        gameState.SelectedUnit.Deselect();
+
+        gameState.ClearSelection();
+        gameState.ClearDestination();
+
+        ClearHighlights();
+
+        Debug.Log("Выбор отменен.");
+    }
+    public void Confirm()
+    {
+        if (gameState.SelectedDestination == null)
+            return;
+
+        TryMove(gameState.SelectedDestination);
+
+        gameState.ClearDestination();
+    }
+    private void TrySelectDestination(Cell cell)
+    {
+        if (gameState.SelectedUnit == null)
+            return;
+
+        List<MoveData> moves =
+            moveService.GetMoves(gameState.SelectedUnit);
+
+        MoveData move =
+            moves.Find(x => x.Destination == cell);
+
+        if (move == null)
+            return;
+
+        gameState.SelectDestination(cell);
+
+        Debug.Log($"Выбрана клетка ({cell.X}, {cell.Y}). Нажмите Space.");
     }
 }

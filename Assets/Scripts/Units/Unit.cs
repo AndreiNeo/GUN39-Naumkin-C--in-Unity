@@ -11,9 +11,11 @@ public class Unit : MonoBehaviour,
     private MeshRenderer meshRenderer;
     [SerializeField]
     private Material defaultMaterial;
-
     [SerializeField]
     private Material selectedMaterial;
+    [SerializeField]
+    private GameObject crown;
+
     public PlayerTeam Team { get; private set; }
     public UnitType Type { get; private set; }
     public Cell CurrentCell { get; private set; }
@@ -66,5 +68,11 @@ public class Unit : MonoBehaviour,
         selectedMaterial = selected;
 
         meshRenderer.material = defaultMaterial;
+    }
+    public void Promote()
+    {
+        Type = UnitType.Queen;
+        if (crown != null)
+        crown.SetActive(true);
     }
 }

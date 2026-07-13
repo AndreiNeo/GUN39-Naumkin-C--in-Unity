@@ -10,7 +10,7 @@ public class SceneInstaller : MonoInstaller
 
     public override void InstallBindings()
     {
-        
+
         Container.Bind<BattleSettings>().FromInstance(battleSettings).AsSingle();
         Container.Bind<Battlefield>().FromInstance(battlefield).AsSingle();
         Container.Bind<PlayerController>().FromInstance(playerController).AsSingle();
